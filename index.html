@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Scale of Everything — from the universe to the Planck length</title>
+<meta name="description" content="An interactive journey across 62 orders of magnitude: 57 objects from the observable universe down to the Planck length.">
+<meta property="og:title" content="The Scale of Everything">
+<meta property="og:description" content="Zoom from the observable universe down to the Planck length. 57 objects, 62 orders of magnitude.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 25%, #0b1226 0%, #05070f 65%);color:#dfe6f3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#sky{position:fixed;inset:0;z-index:0}
+#stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+.obj{position:absolute;left:0;top:0;border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.14)}
+.obj:hover{border-color:rgba(255,255,255,.55)}
+.obj .lbl{position:absolute;top:100%;margin-top:6px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;letter-spacing:.05em;color:#aeb9d6;text-shadow:0 1px 6px rgba(0,0,0,.9);pointer-events:none}
+.obj.big .lbl{top:50%;margin-top:0;transform:translate(-50%,-50%);font-size:14px;color:rgba(255,255,255,.95)}
+.obj.selected{outline:2px solid rgba(255,255,255,.85);outline-offset:4px}
+#empty{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;pointer-events:none;opacity:0;transition:opacity .4s}
+#emptyTxt{max-width:540px;color:#8d99b8;font-size:15px;line-height:1.8}
+#emptyTxt b{color:#c9d3ea;font-weight:600}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 24px;pointer-events:none}
+header h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:21px;letter-spacing:.02em;color:#f0f3fa}
+.fovLabel{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7e8aa8}
+#fovVal{font-family:Georgia,serif;font-size:24px;color:#fff;margin-right:8px}
+#fovSci{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#7e8aa8}
+#near{font-size:12px;color:#9fb0d4;margin-top:2px;min-height:16px}
+.hdrRight{display:flex;align-items:center;gap:12px;pointer-events:auto}
+#stats{font-size:11px;color:#6c79a0}
+button{font-family:inherit;color:#dfe6f3;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:rgba(255,255,255,.13)}
+button:disabled{opacity:.35;cursor:default}
+#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:4;font-size:14px;color:#93a1c4;background:rgba(8,12,24,.6);border:1px solid rgba(255,255,255,.1);padding:10px 22px;border-radius:999px;pointer-events:none;transition:opacity .8s;backdrop-filter:blur(6px)}
+#hint.hide{opacity:0}
+#card{position:fixed;left:24px;bottom:130px;z-index:6;width:350px;max-width:calc(100vw - 32px);background:rgba(10,14,28,.78);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:18px 20px;backdrop-filter:blur(10px)}
+.cardTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cbadge{font-size:10px;letter-spacing:.16em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:3px 10px}
+.navBtns{display:flex;gap:6px}
+.navBtns button{padding:4px 10px;font-size:12px}
+#cname{font-family:Georgia,serif;font-weight:400;font-size:26px;color:#fff;margin:10px 0 2px;line-height:1.2}
+#csize{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8fa0c6;margin-bottom:10px}
+#cfact{font-size:14px;line-height:1.65;color:#c6d0e6;margin-bottom:10px}
+#ccomp{font-size:12px;color:#8fa0c6;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+#controls{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:14px 24px 18px;background:linear-gradient(transparent, rgba(5,8,16,.92) 45%)}
+#chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+#chips button{padding:5px 13px;font-size:12px;white-space:nowrap;flex:0 0 auto}
+#sliderRow{display:flex;align-items:center;gap:10px}
+#sliderWrap{flex:1;position:relative}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-7px;box-shadow:0 0 14px rgba(255,255,255,.7)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:none;border-radius:50%;background:#fff}
+#ruler{position:relative;height:24px;cursor:pointer;margin-top:2px}
+#ruler .dot{position:absolute;top:2px;width:4px;height:4px;border-radius:50%;transform:translateX(-50%);pointer-events:none}
+#ruler .rl{position:absolute;top:9px;transform:translateX(-50%);font-size:10px;letter-spacing:.06em;color:#6c79a0;pointer-events:none}
+#mark{position:absolute;top:-26px;width:2px;height:8px;background:#fff;transform:translateX(-50%);pointer-events:none;border-radius:1px}
+.rndBtn{width:38px;height:38px;padding:0;font-size:18px;line-height:1;flex:0 0 auto}
+#playB{flex:0 0 auto}
+#indexOverlay{position:fixed;inset:0;z-index:20;background:rgba(4,6,12,.94);display:none;overflow-y:auto;padding:48px 32px;backdrop-filter:blur(8px)}
+#indexOverlay.open{display:block}
+#indexInner{max-width:1100px;margin:0 auto}
+#indexHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px}
+#indexHead h2{font-family:Georgia,serif;font-weight:400;font-size:26px;color:#fff}
+#indexList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px;align-items:start}
+#indexList h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;margin-bottom:10px}
+.idxItem{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:none;background:transparent;border-radius:8px;padding:7px 10px;font-size:14px;color:#d4dcef}
+.idxItem:hover{background:rgba(255,255,255,.08)}
+.idxItem .sz{color:#7e8aa8;font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:nowrap}
+#idxFoot{margin-top:36px;font-size:12px;color:#5e6a8e;text-align:center;line-height:1.8}
+#cmpOverlay{position:fixed;inset:0;z-index:21;background:rgba(4,6,12,.94);display:none;overflow-y:auto;padding:48px 32px;backdrop-filter:blur(8px)}
+#cmpOverlay.open{display:block}
+#cmpInner{max-width:900px;margin:0 auto}
+#cmpHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+#cmpHead h2{font-family:Georgia,serif;font-weight:400;font-size:26px;color:#fff}
+#cmpPickers{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+#cmpPickers select{flex:1;min-width:180px;background:rgba(255,255,255,.07);color:#dfe6f3;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit}
+#cmpPickers select option,#cmpPickers select optgroup{background:#0b1020;color:#dfe6f3}
+#cmpPresets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+#cmpPresets button{padding:5px 13px;font-size:12px}
+#cmpStage{position:relative;height:300px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:48px;overflow:hidden}
+.cmpObj{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.cmpCircle{border-radius:50%;border:1px solid rgba(255,255,255,.2);flex:0 0 auto}
+.cmpName{font-size:12px;color:#aeb9d6;text-align:center;max-width:220px;line-height:1.5}
+#cmpNote{font-size:11px;color:#6c79a0;text-align:center;margin-top:8px;min-height:14px}
+#cmpText{margin-top:16px;text-align:center}
+#cmpRatio{font-family:Georgia,serif;font-size:24px;color:#fff;line-height:1.4}
+#cmpSub{font-size:14px;color:#9fb0d4;margin-top:8px;line-height:1.7}
+@media(max-width:640px){#cmpStage{height:220px;gap:24px}#cmpRatio{font-size:19px}#cmpOverlay{padding:32px 16px}}
+@media (max-width:640px){
+ header{padding:12px 14px}
+ header h1{font-size:16px}
+ #fovVal{font-size:18px}
+ #fovSci{display:none}
+ #stats{display:none}
+ #card{left:12px;bottom:128px;padding:14px 16px}
+ #cname{font-size:21px}
+ #cfact{font-size:13px}
+ #controls{padding:10px 12px 14px}
+ #ruler .rl{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="stage"></div>
+<div id="empty"><div id="emptyTxt"></div></div>
+
+<header>
+  <div>
+    <h1>The scale of everything</h1>
+    <div style="margin-top:8px"><span class="fovLabel">Your window is</span></div>
+    <div><span id="fovVal"></span><span id="fovSci"></span></div>
+    <div id="near"></div>
+  </div>
+  <div class="hdrRight">
+    <span id="stats"></span>
+    <button id="cmpBtn">Compare</button>
+    <button id="indexBtn">Index</button>
+  </div>
+</header>
+
+<div id="hint">Scroll to zoom &nbsp;·&nbsp; drag the slider &nbsp;·&nbsp; click anything &nbsp;·&nbsp; or just press Tour</div>
+
+<aside id="card">
+  <div class="cardTop">
+    <span id="cbadge"></span>
+    <div class="navBtns">
+      <button id="prevB" title="Previous (larger)">◂ Larger</button>
+      <button id="centerB" title="Center in view">⊙</button>
+      <button id="cmpCardB" title="Compare this with something else">⇄</button>
+      <button id="nextB" title="Next (smaller)">Smaller ▸</button>
+    </div>
+  </div>
+  <h2 id="cname"></h2>
+  <p id="csize"></p>
+  <p id="cfact"></p>
+  <p id="ccomp"></p>
+</aside>
+
+<div id="controls">
+  <div id="chips"></div>
+  <div id="sliderRow">
+    <button id="zoutB" class="rndBtn" title="Zoom out">−</button>
+    <div id="sliderWrap">
+      <input type="range" id="slider" min="-2760" max="3460" step="1" value="-2735" aria-label="Zoom from the observable universe (left) to the Planck length (right)">
+      <div id="ruler"><div id="mark"></div></div>
+    </div>
+    <button id="zinB" class="rndBtn" title="Zoom in">+</button>
+    <button id="playB">▶&nbsp; Tour</button>
+  </div>
+</div>
+
+<div id="indexOverlay">
+  <div id="indexInner">
+    <div id="indexHead">
+      <h2>Every object, largest to smallest</h2>
+      <button id="closeIdx">Close ✕</button>
+    </div>
+    <div id="indexList"></div>
+    <div id="idxFoot">Sizes are approximate and use each object's characteristic length or diameter.<br>Built with Claude · scroll, pinch, arrow keys, and spacebar all work.</div>
+  </div>
+</div>
+
+<div id="cmpOverlay">
+  <div id="cmpInner">
+    <div id="cmpHead">
+      <h2>Compare two things</h2>
+      <button id="closeCmp">Close ✕</button>
+    </div>
+    <div id="cmpPickers">
+      <select id="selA" aria-label="First object"></select>
+      <button id="swapBtn" title="Swap the two objects">⇄</button>
+      <select id="selB" aria-label="Second object"></select>
+    </div>
+    <div id="cmpPresets"></div>
+    <div id="cmpStage"></div>
+    <div id="cmpNote"></div>
+    <div id="cmpText"><div id="cmpRatio"></div><div id="cmpSub"></div></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const D=[
+["Observable universe",8.8e26,"cosmic","About 93 billion light-years across, and that is only the part we can see. The whole thing may well be infinite."],
+["Hercules–Corona Borealis Great Wall",9.5e25,"cosmic","A sheet of galaxies roughly 10 billion light-years long — the largest known structure in existence."],
+["Sloan Great Wall",1.3e25,"cosmic","A galaxy filament 1.4 billion light-years long, mapped in 2003."],
+["Laniakea Supercluster",4.9e24,"cosmic","Our home supercluster: about 100,000 galaxies all drifting toward a mystery called the Great Attractor."],
+["Virgo Supercluster",1.1e24,"cosmic","The local supercluster that our Local Group belongs to."],
+["Local Group",9.5e22,"cosmic","About 80 galaxies, utterly dominated by the Milky Way and Andromeda."],
+["Andromeda galaxy",2.1e21,"cosmic","The nearest giant galaxy. It will merge with the Milky Way in about 4.5 billion years."],
+["Milky Way",1e21,"cosmic","100 to 400 billion stars. You are here, about two-thirds of the way out from the center."],
+["Large Magellanic Cloud",3e20,"cosmic","A dwarf galaxy orbiting the Milky Way, visible to the naked eye from the southern hemisphere."],
+["Omega Centauri",1.4e18,"cosmic","Ten million stars packed into a ball 150 light-years wide."],
+["Crab Nebula",1.1e17,"cosmic","Wreckage of a supernova that Chinese astronomers watched explode in the year 1054."],
+["Oort cloud",3e16,"cosmic","A shell of trillions of icy bodies marking the true outer edge of the solar system."],
+["One light-year",9.46e15,"cosmic","The distance light covers in a year: 9.46 trillion kilometers."],
+["Heliosphere",2.4e13,"worlds","The bubble the solar wind inflates against interstellar space. Voyager 1 crossed it in 2012."],
+["UY Scuti",2.4e12,"worlds","A red supergiant star. Put it where the Sun is and it would swallow Jupiter."],
+["Betelgeuse",1.2e12,"worlds","Orion's red shoulder, due to go supernova sometime in the next 100,000 years."],
+["Earth–Sun distance",1.5e11,"worlds","One astronomical unit. Light makes the trip in 8 minutes 20 seconds."],
+["The Sun",1.39e9,"worlds","Holds 99.86% of the solar system's mass."],
+["Jupiter",1.43e8,"worlds","1,300 Earths would fit inside."],
+["Saturn",1.2e8,"worlds","Its rings span 270,000 km but are only about 10 meters thick."],
+["Neptune",4.95e7,"worlds","The windiest world we know: gusts past 2,000 km/h."],
+["Earth",1.27e7,"worlds","Home. Every human who ever lived, lived here."],
+["Mars",6.8e6,"worlds","Half Earth's width, with the tallest volcano in the solar system."],
+["The Moon",3.47e6,"worlds","Drifting away from Earth by 3.8 centimeters every year."],
+["Pluto",2.38e6,"worlds","Smaller than our Moon."],
+["Ceres",9.4e5,"worlds","The largest object in the asteroid belt — big enough to count as a dwarf planet."],
+["Florida",7.2e5,"human","Pensacola to Key West: about 450 miles of peninsula."],
+["Neutron star",2e4,"worlds","A sun's worth of mass crushed into a sphere the size of a city. One teaspoon weighs a billion tons."],
+["Mount Everest",8.8e3,"human","8.8 kilometers of rock above sea level, still rising about 4 millimeters a year."],
+["Burj Khalifa",8.3e2,"human","The tallest building humans have made: 828 meters."],
+["International Space Station",1.09e2,"human","109 meters across — a football field orbiting at 28,000 km/h."],
+["Boeing 747",7.1e1,"human","71 meters nose to tail."],
+["Blue whale",2.6e1,"human","The largest animal that has ever existed — bigger than any dinosaur."],
+["Tyrannosaurus rex",1.2e1,"human","Twelve meters of Cretaceous apex predator."],
+["Human",1.7,"human","You. The measuring stick for everything else here."],
+["House cat",4.6e-1,"human","Liquid under certain conditions."],
+["Honeybee",1.3e-2,"human","Pollinates roughly a third of the food you eat."],
+["Ant",3e-3,"human","Can carry 50 times its own body weight."],
+["Tardigrade",5e-4,"micro","Survives the vacuum of space, boiling, freezing, and radiation. Functionally unkillable."],
+["Grain of salt",3e-4,"micro","About a third of a millimeter — near the naked eye's limit."],
+["Human egg cell",1.2e-4,"micro","The largest human cell, just barely visible without a microscope."],
+["Width of a human hair",7e-5,"micro","Everyone's favorite unit of small."],
+["Red blood cell",7e-6,"micro","25 trillion of them are circulating in you right now."],
+["E. coli bacterium",2e-6,"micro","Your gut hosts trillions of bacteria like this one."],
+["Mitochondrion",8e-7,"micro","The powerhouse of the cell. It had to be said."],
+["Wavelength of green light",5.5e-7,"micro","The size of visible light itself — which is why optical microscopes stop here."],
+["Coronavirus",1.2e-7,"micro","A single SARS-CoV-2 virion, spikes included."],
+["Antibody",1e-8,"micro","Y-shaped proteins that tag invaders for destruction."],
+["DNA helix width",2e-9,"micro","Two nanometers wide, yet two meters of it coil inside nearly every cell."],
+["Water molecule",2.75e-10,"micro","Three atoms, shaped like Mickey Mouse."],
+["Hydrogen atom",1.1e-10,"micro","99.9999999999996% empty space."],
+["Gamma ray wavelength",1e-12,"quantum","The shortest-wavelength light in the universe."],
+["Uranium nucleus",1.5e-14,"quantum","If the atom were a stadium, the nucleus would be a marble at midfield."],
+["Proton",1.7e-15,"quantum","Three quarks plus a whole lot of binding energy."],
+["Electron",1e-18,"quantum","Point-like as far as anyone can tell. This size is only an upper bound."],
+["Quark",1e-19,"quantum","No measured size at all, just an upper limit. May be truly fundamental."],
+["Planck length",1.6e-35,"quantum","Below this scale, space and time as we know them stop making sense. The floor of reality."]];
+const CAT={
+cosmic:{label:"Cosmic structures",dot:"#8b7ff0",center:"#beb5ff",edge:"#3d3380",glow:"rgba(139,127,240,.45)"},
+worlds:{label:"Stars & worlds",dot:"#2dd4a7",center:"#a4f1d7",edge:"#0b5d49",glow:"rgba(45,212,167,.40)"},
+human:{label:"Life & human scale",dot:"#ff8a5c",center:"#ffc9ad",edge:"#93401e",glow:"rgba(255,138,92,.40)"},
+micro:{label:"Microscopic",dot:"#f472a8",center:"#ffc3da",edge:"#8d3158",glow:"rgba(244,114,168,.40)"},
+quantum:{label:"Subatomic & quantum",dot:"#9aa3b2",center:"#dde3ec",edge:"#4c545f",glow:"rgba(154,163,178,.35)"}};
+const ZTOP=27.6,ZBOT=-34.6,SPAN=ZTOP-ZBOT;
+const clamp=v=>Math.min(ZTOP,Math.max(ZBOT,v));
+const fit=i=>Math.log10(D[i][1])+0.45;
+const idx=n=>D.findIndex(d=>d[0]===n);
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+let z=ZTOP,targetZ=27.35,sel=0,touring=false,lastTS=0,lastDrawnZ=99,sliderActive=false,forceR=true;
+
+const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹";
+function sup(n){let o="";for(const c of(""+n)){o+=c==="-"?"⁻":SUP[+c]}return o}
+function sci(m){const e=Math.floor(Math.log10(m));const md=Number((m/Math.pow(10,e)).toPrecision(2));return(md===1?"10":md+" × 10")+sup(e)+" m"}
+function sg(v){return Number(v.toPrecision(3)).toLocaleString()}
+function bw(v){if(v>=1e12)return sg(v/1e12)+" trillion";if(v>=1e9)return sg(v/1e9)+" billion";if(v>=1e6)return sg(v/1e6)+" million";if(v>=1e4)return Math.round(v).toLocaleString();return sg(v)}
+const LY=9.4607e15;
+function human(m){if(m>=LY/10){const v=bw(m/LY);return v+(v==="1"?" light-year":" light-years")}
+ if(m>=1e7)return bw(m/1000)+" km";if(m>=1000)return sg(m/1000)+" km";if(m>=1)return sg(m)+" m";
+ if(m>=1e-3)return sg(m*1e3)+" mm";if(m>=1e-6)return sg(m*1e6)+" µm";if(m>=1e-9)return sg(m*1e9)+" nm";
+ if(m>=1e-12)return sg(m*1e12)+" pm";if(m>=1e-15)return sg(m*1e15)+" fm";return sci(m)}
+function sciPlain(v){const e=Math.floor(Math.log10(v));const m=Number((v/Math.pow(10,e)).toPrecision(2));return(m===1?"10":m+" × 10")+sup(e)}
+function cmpN(v){return v>=1e15?sciPlain(v):bw(v)}
+
+const stage=$("stage");
+const els=D.map((d,i)=>{const c=CAT[d[2]];const e=document.createElement("div");e.className="obj";
+ e.style.background="radial-gradient(circle at 35% 30%, "+c.center+" 0%, "+c.edge+" 75%)";
+ e.style.boxShadow="0 0 50px "+c.glow;
+ const s=document.createElement("span");s.className="lbl";s.textContent=d[0];e.appendChild(s);
+ e.title=d[0];e.addEventListener("click",ev=>{ev.stopPropagation();select(i)});
+ stage.appendChild(e);return e});
+
+function render(){
+ const W=innerWidth,H=innerHeight,fov=Math.pow(10,z);
+ const PXMAX=Math.min(W,H)*0.92,PXMIN=3,LG=Math.log10(PXMAX/PXMIN);
+ const yTop=Math.min(130,H*0.18),yBot=H-Math.min(180,H*0.3);
+ let vis=0;
+ D.forEach((d,i)=>{const px=d[1]/fov*W,e=els[i];
+  if(px<PXMIN||px>PXMAX){e.style.display="none";return}
+  vis++;const r=px/2,t=Math.log10(PXMAX/px)/LG;
+  let x=W*0.07+t*W*0.86;x=Math.max(x,Math.min(r+24,W/2));
+  let y=yTop+((i*0.6180339887)%1)*(yBot-yTop);
+  if(px<(yBot-yTop)){y=Math.min(Math.max(y,yTop+r),yBot-r)}else{y=H*0.46}
+  e.style.display="block";e.style.width=px+"px";e.style.height=px+"px";
+  e.style.transform="translate("+(x-r)+"px,"+(y-r)+"px)";
+  e.style.zIndex=Math.round(Math.max(1,2000-px));
+  e.classList.toggle("selected",i===sel);
+  const sp=e.children[0];
+  if(px<18){sp.style.display="none"}else{sp.style.display="block";e.classList.toggle("big",px>=140)}});
+ const em=$("empty"),et=$("emptyTxt");
+ if(vis===0){em.style.opacity=1;
+  et.innerHTML=z<-20?"You are crossing <b>the great desert</b>: between the quark (about 10⁻¹⁹ m) and the Planck length (10⁻³⁵ m) lie sixteen orders of magnitude where nothing has ever been observed. Keep going.":"Empty space. Nothing known lives at exactly this scale. Keep zooming."}
+ else em.style.opacity=0;
+ const hh=human(fov),ss=sci(fov);
+ $("fovVal").textContent=hh;$("fovSci").textContent=hh===ss?"":ss;
+ let bi=0,bd=1e9;D.forEach((d,i)=>{const dd=Math.abs(fit(i)-z);if(dd<bd){bd=dd;bi=i}});
+ $("near").textContent=bd<1.5?"≈ the scale of "+D[bi][0]:"";
+ $("mark").style.left=((ZTOP-z)/SPAN*100)+"%";
+ if(!sliderActive)$("slider").value=Math.round(-z*100);
+}
+
+function select(i){sel=i;const d=D[i],c=CAT[d[2]];
+ $("cbadge").textContent=c.label;$("cbadge").style.color=c.dot;$("cbadge").style.borderColor=c.dot;
+ $("cname").textContent=d[0];
+ $("csize").textContent=human(d[1])+"  ·  "+sci(d[1]);
+ $("cfact").textContent=d[3];
+ const r=d[1]/1.7;let cc;
+ if(d[0]==="Human")cc="The reference point: 1.7 meters tall.";
+ else if(r>=1)cc=cmpN(r)+" times your height.";
+ else cc="You are "+cmpN(1/r)+" times taller than this.";
+ $("ccomp").textContent=cc;
+ $("prevB").disabled=sel===0;$("nextB").disabled=sel===D.length-1;
+ try{history.replaceState(null,"","#"+slug(d[0]))}catch(e){}
+ forceR=true;}
+function fitTo(i){select(i);targetZ=clamp(fit(i))}
+
+const sky=$("sky"),ctx=sky.getContext("2d");let stars=[];
+function makeStars(){sky.width=innerWidth;sky.height=innerHeight;stars=[];
+ const n=Math.round(innerWidth*innerHeight/5500);
+ for(let i=0;i<n;i++)stars.push({x:Math.random()*sky.width,y:Math.random()*sky.height,r:Math.random()*1.4+0.3,p:Math.random()*6.28,s:0.3+Math.random()*1.2});}
+let skyShift=0,lastZ2=null;
+function drawSky(ts){if(lastZ2===null)lastZ2=z;skyShift+=(z-lastZ2)*40;lastZ2=z;
+ ctx.clearRect(0,0,sky.width,sky.height);ctx.fillStyle="#cfd8ee";
+ for(const st of stars){const a=0.22+0.4*(0.5+0.5*Math.sin(ts/1000*st.s+st.p));
+  let xx=(st.x+skyShift*st.r)%sky.width;if(xx<0)xx+=sky.width;
+  ctx.globalAlpha=a;ctx.beginPath();ctx.arc(xx,st.y,st.r,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;}
+
+function loop(ts){
+ const dt=Math.min(0.05,(ts-lastTS)/1000||0.016);lastTS=ts;
+ if(touring){targetZ-=dt*0.85;
+  if(targetZ<=ZBOT){targetZ=ZBOT;stopTour();select(D.length-1)}
+  else{let bi=-1,bd=9;D.forEach((d,i)=>{const dd=Math.abs(fit(i)-z);if(dd<bd){bd=dd;bi=i}});
+   if(bi>=0&&bd<0.55&&bi!==sel)select(bi)}}
+ z+=(targetZ-z)*(1-Math.exp(-dt*6));
+ drawSky(ts);
+ if(Math.abs(z-lastDrawnZ)>0.0004||forceR){lastDrawnZ=z;forceR=false;render()}
+ requestAnimationFrame(loop);}
+
+function startTour(){touring=true;if(targetZ<=ZBOT+0.3){z=ZTOP;targetZ=ZTOP-0.2}$("playB").innerHTML="❚❚&nbsp; Pause";hideHint()}
+function stopTour(){if(!touring)return;touring=false;$("playB").innerHTML="▶&nbsp; Tour"}
+$("playB").addEventListener("click",()=>{touring?stopTour():startTour()});
+
+const slider=$("slider");
+slider.addEventListener("input",()=>{stopTour();hideHint();targetZ=-slider.value/100});
+slider.addEventListener("pointerdown",()=>{sliderActive=true});
+addEventListener("pointerup",()=>{sliderActive=false});
+$("zinB").addEventListener("click",()=>{stopTour();targetZ=clamp(targetZ-1)});
+$("zoutB").addEventListener("click",()=>{stopTour();targetZ=clamp(targetZ+1)});
+$("prevB").addEventListener("click",()=>{stopTour();if(sel>0)fitTo(sel-1)});
+$("nextB").addEventListener("click",()=>{stopTour();if(sel<D.length-1)fitTo(sel+1)});
+$("centerB").addEventListener("click",()=>{stopTour();targetZ=clamp(fit(sel))});
+
+const anyOverlayOpen=()=>$("indexOverlay").classList.contains("open")||$("cmpOverlay").classList.contains("open");
+addEventListener("wheel",e=>{
+ if(anyOverlayOpen())return;
+ e.preventDefault();stopTour();hideHint();
+ targetZ=clamp(targetZ-e.deltaY*0.0025);},{passive:false});
+
+let lastY=0,pinchD=0;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+stage.addEventListener("touchstart",e=>{if(e.touches.length===1)lastY=e.touches[0].clientY;if(e.touches.length===2)pinchD=dist(e.touches)},{passive:true});
+stage.addEventListener("touchmove",e=>{e.preventDefault();stopTour();hideHint();
+ if(e.touches.length===2){const d=dist(e.touches);if(pinchD>0)targetZ=clamp(targetZ-Math.log10(d/pinchD)*2.2);pinchD=d}
+ else if(e.touches.length===1){const y=e.touches[0].clientY;targetZ=clamp(targetZ+(y-lastY)*0.006);lastY=y}},{passive:false});
+
+addEventListener("keydown",e=>{
+ if(e.key==="Escape"){closeIndex();closeCmp();return}
+ if(anyOverlayOpen())return;
+ if(e.target===slider&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+ if(e.key==="ArrowUp"){e.preventDefault();stopTour();targetZ=clamp(targetZ+0.6)}
+ else if(e.key==="ArrowDown"){e.preventDefault();stopTour();targetZ=clamp(targetZ-0.6)}
+ else if(e.key==="ArrowLeft"){stopTour();if(sel>0)fitTo(sel-1)}
+ else if(e.key==="ArrowRight"){stopTour();if(sel<D.length-1)fitTo(sel+1)}
+ else if(e.key===" "){e.preventDefault();touring?stopTour():startTour()}
+ else if(e.key.toLowerCase()==="i"){openIndex()}
+ else if(e.key.toLowerCase()==="c"){openCmp()}});
+
+const ruler=$("ruler");
+D.forEach((d,i)=>{const f=Math.min(0.995,Math.max(0.005,(ZTOP-fit(i))/SPAN));
+ const dot=document.createElement("div");dot.className="dot";dot.style.background=CAT[d[2]].dot;dot.style.left=(f*100)+"%";ruler.appendChild(dot)});
+["Universe|Observable universe","Galaxy|Milky Way","Sun|The Sun","You|Human","Atom|Hydrogen atom","Proton|Proton","Planck|Planck length"].forEach(s=>{
+ const[lab,name]=s.split("|");const i=idx(name);
+ const f=Math.min(0.97,Math.max(0.03,(ZTOP-fit(i))/SPAN));
+ const el=document.createElement("div");el.className="rl";el.textContent=lab;el.style.left=(f*100)+"%";ruler.appendChild(el)});
+ruler.addEventListener("click",e=>{stopTour();hideHint();const rc=ruler.getBoundingClientRect();
+ const f=Math.min(1,Math.max(0,(e.clientX-rc.left)/rc.width));targetZ=ZTOP-f*SPAN});
+
+["Universe|Observable universe","Milky Way|Milky Way","Sun|The Sun","Earth|Earth","You|Human","Blood cell|Red blood cell","Atom|Hydrogen atom","Proton|Proton","Planck|Planck length"].forEach(s=>{
+ const[lab,name]=s.split("|");const i=idx(name);
+ const b=document.createElement("button");b.textContent=lab;
+ b.addEventListener("click",()=>{stopTour();hideHint();fitTo(i)});$("chips").appendChild(b)});
+
+function buildIndex(){const wrap=$("indexList");
+ ["cosmic","worlds","human","micro","quantum"].forEach(k=>{const c=CAT[k];
+  const sec=document.createElement("section");
+  const h=document.createElement("h3");h.textContent=c.label;h.style.color=c.dot;sec.appendChild(h);
+  D.forEach((d,i)=>{if(d[2]!==k)return;
+   const b=document.createElement("button");b.className="idxItem";
+   const n=document.createElement("span");n.textContent=d[0];
+   const sz=document.createElement("span");sz.className="sz";sz.textContent=human(d[1]);
+   b.appendChild(n);b.appendChild(sz);
+   b.addEventListener("click",()=>{closeIndex();stopTour();hideHint();fitTo(i)});
+   sec.appendChild(b)});
+  wrap.appendChild(sec)})}
+function openIndex(){$("indexOverlay").classList.add("open")}
+function closeIndex(){$("indexOverlay").classList.remove("open")}
+$("indexBtn").addEventListener("click",openIndex);
+$("closeIdx").addEventListener("click",closeIndex);
+$("indexOverlay").addEventListener("click",e=>{if(e.target===$("indexOverlay"))closeIndex()});
+
+let hintHidden=false;
+function hideHint(){if(hintHidden)return;hintHidden=true;$("hint").classList.add("hide")}
+setTimeout(hideHint,9000);
+
+addEventListener("resize",()=>{makeStars();forceR=true;if($("cmpOverlay").classList.contains("open"))drawCompare()});
+
+function fillSel(sl){["cosmic","worlds","human","micro","quantum"].forEach(k=>{
+ const og=document.createElement("optgroup");og.label=CAT[k].label;
+ D.forEach((d,i)=>{if(d[2]!==k)return;const o=document.createElement("option");o.value=i;o.textContent=d[0];og.appendChild(o)});
+ sl.appendChild(og)})}
+fillSel($("selA"));fillSel($("selB"));
+$("selA").value=idx("Earth");$("selB").value=idx("The Moon");
+
+function drawCompare(){
+ const a=+$("selA").value,b=+$("selB").value;
+ const big=D[a][1]>=D[b][1]?a:b,sm=big===a?b:a;
+ const st=$("cmpStage");st.innerHTML="";
+ const W=st.clientWidth,H=st.clientHeight;
+ const r=D[big][1]/D[sm][1];
+ const dBig=Math.min(H*0.68,W*0.4);
+ let dSm=dBig/r,clamped=false;
+ if(dSm<3){dSm=3;clamped=true}
+ [[big,dBig],[sm,dSm]].forEach(p=>{
+  const i=p[0],dpx=p[1],c=CAT[D[i][2]];
+  const w=document.createElement("div");w.className="cmpObj";
+  const ci=document.createElement("div");ci.className="cmpCircle";
+  ci.style.width=dpx+"px";ci.style.height=dpx+"px";
+  ci.style.background="radial-gradient(circle at 35% 30%, "+c.center+" 0%, "+c.edge+" 75%)";
+  ci.style.boxShadow="0 0 40px "+c.glow;
+  const nm=document.createElement("div");nm.className="cmpName";nm.textContent=D[i][0]+" — "+human(D[i][1]);
+  w.appendChild(ci);w.appendChild(nm);st.appendChild(w)});
+ $("cmpNote").textContent=clamped?"Not drawn to scale — at true scale, "+D[sm][0]+" would be invisible here.":"Drawn to scale.";
+ const rr=Number(r.toPrecision(2));
+ if(rr<=1.05){$("cmpRatio").textContent="These two are essentially the same size.";$("cmpSub").textContent=""}
+ else{$("cmpRatio").textContent=D[big][0]+" is "+cmpN(r)+" times bigger than "+D[sm][0]+".";
+  $("cmpSub").innerHTML="It would take "+cmpN(r)+" copies of "+D[sm][0]+", laid end to end, to cross "+D[big][0]+".<br>If both were spheres, roughly "+cmpN(r*r*r)+" would fit inside."}}
+
+function openCmp(a,b){if(a!=null)$("selA").value=a;if(b!=null)$("selB").value=b;
+ stopTour();hideHint();$("cmpOverlay").classList.add("open");drawCompare()}
+function closeCmp(){$("cmpOverlay").classList.remove("open")}
+$("cmpBtn").addEventListener("click",()=>openCmp());
+$("cmpCardB").addEventListener("click",()=>openCmp(sel,sel===idx("Human")?idx("Earth"):idx("Human")));
+$("closeCmp").addEventListener("click",closeCmp);
+$("cmpOverlay").addEventListener("click",e=>{if(e.target===$("cmpOverlay"))closeCmp()});
+$("selA").addEventListener("change",drawCompare);
+$("selB").addEventListener("change",drawCompare);
+$("swapBtn").addEventListener("click",()=>{const v=$("selA").value;$("selA").value=$("selB").value;$("selB").value=v;drawCompare()});
+[["Sun vs Earth","The Sun","Earth"],["Earth vs Moon","Earth","The Moon"],["Whale vs you","Blue whale","Human"],["You vs blood cell","Human","Red blood cell"],["Atom vs proton","Hydrogen atom","Proton"],["Universe vs Milky Way","Observable universe","Milky Way"],["Proton vs Planck","Proton","Planck length"]].forEach(p=>{
+ const b=document.createElement("button");b.textContent=p[0];
+ b.addEventListener("click",()=>{$("selA").value=idx(p[1]);$("selB").value=idx(p[2]);drawCompare()});
+ $("cmpPresets").appendChild(b)});
+
+$("stats").textContent=D.length+" objects · 62 orders of magnitude";
+buildIndex();makeStars();
+const h0=decodeURIComponent(location.hash.slice(1));
+const hi=D.findIndex(d=>slug(d[0])===h0);
+if(hi>=0){sel=hi;targetZ=clamp(fit(hi));z=clamp(targetZ+4)}
+select(sel);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
